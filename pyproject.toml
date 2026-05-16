@@ -1,0 +1,30 @@
+[project]
+name = "office-agent-hub"
+version = "0.1.0"
+description = "Multi-Agent Office Automation Platform powered by Claude"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=0.39.0",
+    "rich>=13.0.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+]
+
+[project.scripts]
+office-agent = "office_agent.main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/office_agent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
