@@ -1,6 +1,13 @@
 """CLI entry point for Office Agent Hub."""
 
 import sys
+import io
+
+# Fix Windows terminal encoding for Chinese + special characters
+if sys.platform == "win32":
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
+
 from pathlib import Path
 from rich.console import Console
 from rich.panel import Panel
@@ -44,7 +51,7 @@ def show_usage_stats(orchestrator: Orchestrator):
     console.print(table)
 
 
-def run_agent_mode(orchestrator: Orchestrator, agent_name: str, input_data: str, **kwargs):
+def run_agent_mode(orchestrator: Orchestrator, agent_name: str, input_data: str, interactive: bool = True, **kwargs):
     """Run a single agent and display results."""
     with console.status(f"[bold green]{agent_name} Agent 处理中...", spinner="dots"):
         result = orchestrator.run_single(agent_name, input_data, **kwargs)
@@ -52,10 +59,14 @@ def run_agent_mode(orchestrator: Orchestrator, agent_name: str, input_data: str,
     console.print()
     console.print(Panel(Markdown(result), title=f"{agent_name} Agent 输出", border_style="green"))
 
-    # Offer to save
-    if Confirm.ask("是否保存输出到文件", default=True):
-        filename = Prompt.ask("文件名", default=f"{agent_name}_output.md")
-        path = save_output(result, filename)
+    # Auto-save in non-interactive mode, prompt in interactive mode
+    if interactive:
+        if Confirm.ask("是否保存输出到文件", default=True):
+            filename = Prompt.ask("文件名", default=f"{agent_name}_output.md")
+            path = save_output(result, filename)
+            console.print(f"[green]已保存到 {path}[/green]")
+    else:
+        path = save_output(result, f"{agent_name}_output.md")
         console.print(f"[green]已保存到 {path}[/green]")
 
     show_usage_stats(orchestrator)
@@ -174,7 +185,7 @@ def main():
         kwargs = {}
         if args.tone:
             kwargs["tone"] = args.tone
-        run_agent_mode(orchestrator, args.command, input_data, **kwargs)
+        run_agent_mode(orchestrator, args.command, input_data, interactive=False, **kwargs)
 
 
 if __name__ == "__main__":
